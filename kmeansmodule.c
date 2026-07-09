@@ -82,25 +82,25 @@ static PyObject *clusterArrayToList(double **arr, int k, int d)
 static PyObject *fit(PyObject *self, PyObject *args)
 {
     PyObject *pyCentroids, *pyVectors, *result;
-    int k, n, d, maxIter;
+    int k, n, dim, maxIter;
     double eps;
     double **vectors = NULL;
     double **initCentroids = NULL;
     double **finalCentroids = NULL;
 
-    if (!PyArg_ParseTuple(args, "OOiiiid", &pyCentroids, &pyVectors, &k, &n, &d, &maxIter, &eps))
+    if (!PyArg_ParseTuple(args, "OOiiiid", &pyCentroids, &pyVectors, &k, &n, &dim, &maxIter, &eps))
     {
         return NULL;
     }
 
-    vectors = listToArray(pyVectors, n, d, 0);
+    vectors = listToArray(pyVectors, n, dim, 0);
     if (vectors == NULL)
     {
         PyErr_SetString(PyExc_RuntimeError, "An Error Has Occurred");
         return NULL;
     }
 
-    initCentroids = listToArray(pyCentroids, k, d, 1);
+    initCentroids = listToArray(pyCentroids, k, dim, 1);
     if (initCentroids == NULL)
     {
         free2DArray(vectors, n);
@@ -108,7 +108,7 @@ static PyObject *fit(PyObject *self, PyObject *args)
         return NULL;
     }
 
-    finalCentroids = run_kmeans(vectors, initCentroids, n, k, d, maxIter, eps);
+    finalCentroids = run_kmeans(vectors, initCentroids, n, k, dim, maxIter, eps);
     free2DArray(vectors, n);
 
     if (finalCentroids == NULL)
@@ -117,7 +117,7 @@ static PyObject *fit(PyObject *self, PyObject *args)
         return NULL;
     }
 
-    result = clusterArrayToList(finalCentroids, k, d);
+    result = clusterArrayToList(finalCentroids, k, dim);
     free2DArray(finalCentroids, k);
 
     return result; /* NULL if clusterArrayToList failed - error already set */
@@ -138,11 +138,11 @@ static PyMethodDef kmeansMethods[] = {
          "  datapoints         -- list of n lists of d floats; the data to cluster.\n"
          "  k                  -- int; number of clusters.\n"
          "  n                  -- int; number of datapoints.\n"
-         "  d                  -- int; dimension of each datapoint.\n"
+         "  dim                -- int; dimension of each datapoint.\n"
          "  iter               -- int; maximum number of iterations.\n"
          "  eps                -- float; convergence threshold.\n\n"
          "Returns:\n"
-         "  list of k lists of d floats -- the final centroids.")},
+         "  list of k lists of dim floats -- the final centroids.")},
     {NULL, NULL, 0, NULL}
 };
 

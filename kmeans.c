@@ -6,22 +6,21 @@
 #define FALSE 0
 #define TRUE 1
 
-double **run_kmeans(double **vectors, double **init_centroids, int n, int d, int k, int max_iter, double eps)
-{
+double **run_kmeans(double **vectors, double **init_centroids, int n, int k, int dim, int max_iter, double eps){
     double **clusters = init_centroids, **newClustersSum = NULL, **newClusters = NULL;
     int iter = max_iter;
     int result = 0;
 
     while (iter > 0)
     {
-        newClustersSum = calcNewClusterSum(vectors, clusters, k, d, n);
+        newClustersSum = calcNewClusterSum(vectors, clusters, k, dim, n);
         if (newClustersSum == NULL)
         {
             free2DArray(clusters, k);
             return NULL;
         }
 
-        newClusters = updateClusters(newClustersSum, clusters, k, d);
+        newClusters = updateClusters(newClustersSum, clusters, k, dim);
         if (newClusters == NULL)
         {
             free2DArray(clusters, k);
@@ -29,7 +28,7 @@ double **run_kmeans(double **vectors, double **init_centroids, int n, int d, int
             return NULL;
         }
 
-        result = isAllLessThan(clusters, newClusters, d, k, eps);
+        result = isAllLessThan(clusters, newClusters, dim, k, eps);
 
         free2DArray(clusters, k);
         clusters = newClusters;
@@ -47,24 +46,24 @@ double **run_kmeans(double **vectors, double **init_centroids, int n, int d, int
     return clusters;
 }
 
-double distanceCC(double *vec1, double *vec2, int d)
+double distanceCC(double *vec1, double *vec2, int dim)
 {
     double sum = 0.0;
     int i = 0;
 
-    for (i = 1; i <= d; i++)
+    for (i = 1; i <= dim; i++)
     {
         sum += (vec1[i] - vec2[i]) * (vec1[i] - vec2[i]);
     }
     return sqrt(sum);
 }
 
-double distanceVC(double *vec1, double *cluster, int d)
+double distanceVC(double *vec1, double *cluster, int dim)
 {
     double sum = 0.0;
     int i = 0;
 
-    for (i = 0; i < d; i++)
+    for (i = 0; i < dim; i++)
     {
         sum += (vec1[i] - cluster[i + 1]) * (vec1[i] - cluster[i + 1]);
     }
@@ -72,12 +71,12 @@ double distanceVC(double *vec1, double *cluster, int d)
     return sqrt(sum);
 }
 
-int isAllLessThan(double **clusters1, double **clusters2, int d, int k, double eps)
+int isAllLessThan(double **clusters1, double **clusters2, int dim, int k, double eps)
 {
     int i = 0;
     for (i = 0; i < k; i++)
     {
-        if (distanceCC(clusters1[i], clusters2[i], d) >= eps)
+        if (distanceCC(clusters1[i], clusters2[i], dim) >= eps)
         {
             return FALSE;
         }
@@ -86,7 +85,7 @@ int isAllLessThan(double **clusters1, double **clusters2, int d, int k, double e
     return TRUE;
 }
 
-double **calcNewClusterSum(double **vectors, double **clusters, int k, int d, int n)
+double **calcNewClusterSum(double **vectors, double **clusters, int k, int dim, int n)
 {
     int i = 0, j = 0, minInd = 0;
     double minDist = 0, currDist = 0;
@@ -96,7 +95,7 @@ double **calcNewClusterSum(double **vectors, double **clusters, int k, int d, in
     {
         for (i = 0; i < k; i++)
         {
-            ret[i] = (double *)calloc(d + 1, sizeof(double));
+            ret[i] = (double *)calloc(dim + 1, sizeof(double));
 
             /* In case of allocation failure, free the alocated array and return NULL*/
             if (ret[i] == NULL)
@@ -110,12 +109,12 @@ double **calcNewClusterSum(double **vectors, double **clusters, int k, int d, in
 
         for (i = 0; i < n; i++)
         {
-            minDist = distanceVC(vectors[i], clusters[0], d);
+            minDist = distanceVC(vectors[i], clusters[0], dim);
             minInd = 0;
 
             for (j = 1; j < k; j++)
             {
-                currDist = distanceVC(vectors[i], clusters[j], d);
+                currDist = distanceVC(vectors[i], clusters[j], dim);
 
                 if (currDist < minDist)
                 {
@@ -125,7 +124,7 @@ double **calcNewClusterSum(double **vectors, double **clusters, int k, int d, in
             }
 
             ret[minInd][0] += 1; /* Increment the number of vectors in the cluster */
-            for (j = 1; j <= d; j++)
+            for (j = 1; j <= dim; j++)
             {
                 ret[minInd][j] += vectors[i][j - 1]; /* Add the vector to the cluster sum */
             }
@@ -135,7 +134,7 @@ double **calcNewClusterSum(double **vectors, double **clusters, int k, int d, in
     return ret;
 }
 
-double **updateClusters(double **newClusterSum, double **oldClusters, int k, int d)
+double **updateClusters(double **newClusterSum, double **oldClusters, int k, int dim)
 {
     int i = 0, j = 0, m = 0;
     double **newClusters = (double **)malloc(k * sizeof(double *));
@@ -146,7 +145,7 @@ double **updateClusters(double **newClusterSum, double **oldClusters, int k, int
 
     for (i = 0; i < k; i++)
     {
-        newClusters[i] = (double *)malloc((d + 1) * sizeof(double));
+        newClusters[i] = (double *)malloc((dim + 1) * sizeof(double));
         if (newClusters[i] == NULL)
         {
             for (j = 0; j < i; j++)
@@ -158,14 +157,14 @@ double **updateClusters(double **newClusterSum, double **oldClusters, int k, int
 
         if (m > 0) /* Avoid division by zero */
         {
-            for (j = 1; j <= d; j++)
+            for (j = 1; j <= dim; j++)
             {
                 newClusters[i][j] = newClusterSum[i][j] / m; /* Update the cluster center */
             }
         }
         else /* Cluster is empty, preserve old cluster*/ 
         {
-            for (j = 1; j <= d; j++)
+            for (j = 1; j <= dim; j++)
             {
                 newClusters[i][j] = oldClusters[i][j];
             }

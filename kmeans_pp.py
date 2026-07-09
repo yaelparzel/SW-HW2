@@ -1,6 +1,7 @@
 import sys
 import pandas as pd
 import numpy as np
+import mykmeanssp as ck
 
 MAX_ITER = 400
 MIN_ITER = 1
@@ -133,7 +134,8 @@ def main():
     points_df = df.drop(columns=['key'])
     points = points_df.to_numpy().astype(float)
     n = len(points)
-
+    dim = points.shape[1]
+    
     if n == 0:
         print("An Error Has Occurred")
         sys.exit(EXIT_ERROR)
@@ -148,7 +150,13 @@ def main():
         print("An Error Has Occurred")
         sys.exit(EXIT_ERROR)
 
-    print(format_centroids(centroids))
+    # print chosen indices
+    print(",".join(str(int(i)) for i in indices[chosen_indices]))
+
+    # run kmeans C extension
+    result = ck.fit(centroids.tolist(), points.tolist(), k, n, dim, iter, eps)
+
+    print(format_centroids(result))
 
 
 if __name__ == "__main__":
